@@ -1,0 +1,20 @@
+[
+  {
+    "pid": 4,
+    "malicious": false
+  },
+  {
+    "pid": 468,
+    "malicious": false
+  },
+  {
+    "pid": 1200,
+    "malicious": false
+  },
+  {
+    "pid": 3333,
+    "malicious": true,
+    "family": "LockBit 3.0",
+    "expected_parent": "svchost.exe"
+  }
+]

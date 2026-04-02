@@ -1,0 +1,46 @@
+{
+  "pslist": {
+    "rows": [
+      {
+        "PID": 4,
+        "PPID": 0,
+        "ImageFileName": "System"
+      },
+      {
+        "PID": 468,
+        "PPID": 4,
+        "ImageFileName": "lsass.exe"
+      },
+      {
+        "PID": 1200,
+        "PPID": 468,
+        "ImageFileName": "svchost.exe"
+      },
+      {
+        "PID": 3333,
+        "PPID": 1200,
+        "ImageFileName": "lockbit_payload.exe"
+      }
+    ]
+  },
+  "vadinfo": {
+    "rows": [
+      {
+        "PID": 1200,
+        "Protection": "PAGE_EXECUTE_READ"
+      },
+      {
+        "PID": 3333,
+        "Protection": "PAGE_EXECUTE_READWRITE"
+      }
+    ]
+  },
+  "malfind": {
+    "rows": [
+      {
+        "PID": 3333,
+        "Hexdump": "90 90 90"
+      }
+    ]
+  }
+}
