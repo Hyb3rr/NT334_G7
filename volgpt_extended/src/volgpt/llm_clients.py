@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -36,41 +37,57 @@ class MockRuleBasedClient(BaseLLMClient):
         return {"findings": findings}
 
 
-class OpenAICompatibleClient(BaseLLMClient):
+class GeminiStudioClient(BaseLLMClient):
     def __init__(self, config: LLMConfig):
         if not config.api_key:
-            raise ValueError("VOLGPT_API_KEY is required for API providers")
+            raise ValueError("VOLGPT_GOOGLE_API_KEY (or VOLGPT_API_KEY) is required for Gemini provider")
         self.model = config.model
-        self.base_url = (config.base_url or "https://api.openai.com/v1").rstrip("/")
+        self.base_url = (config.base_url or "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
         self.api_key = config.api_key
         self.temperature = config.temperature
 
     def infer(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         response = requests.post(
-            f"{self.base_url}/chat/completions",
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
+            f"{self.base_url}/models/{self.model}:generateContent",
+            params={"key": self.api_key},
+            headers={"Content-Type": "application/json"},
             json={
-                "model": self.model,
-                "temperature": self.temperature,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
+                "systemInstruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {
+                    "temperature": self.temperature,
+                    "responseMimeType": "application/json",
+                },
             },
             timeout=120,
         )
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
-        return json.loads(content)
+        content = self._extract_text(response.json())
+        return json.loads(self._extract_json_payload(content))
+
+    @staticmethod
+    def _extract_text(response_json: dict[str, Any]) -> str:
+        candidates = response_json.get("candidates", [])
+        if not candidates:
+            raise ValueError("Gemini response has no candidates")
+        parts = candidates[0].get("content", {}).get("parts", [])
+        text_parts = [part.get("text", "") for part in parts if isinstance(part, dict)]
+        content = "\n".join([text for text in text_parts if text]).strip()
+        if not content:
+            raise ValueError("Gemini response has empty content")
+        return content
+
+    @staticmethod
+    def _extract_json_payload(content: str) -> str:
+        if content.startswith("```"):
+            content = re.sub(r"^```(?:json)?", "", content).strip()
+            content = re.sub(r"```$", "", content).strip()
+        return content
 
 
 def build_client(config: LLMConfig) -> BaseLLMClient:
     if config.provider == "mock":
         return MockRuleBasedClient()
-    if config.provider in {"openai", "openai-compatible", "gemini", "claude"}:
-        return OpenAICompatibleClient(config)
+    if config.provider in {"gemini", "google", "google-ai-studio"}:
+        return GeminiStudioClient(config)
     raise ValueError(f"Unsupported provider: {config.provider}")

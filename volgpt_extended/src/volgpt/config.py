@@ -20,10 +20,17 @@ class LLMConfig:
 
     @staticmethod
     def from_env() -> "LLMConfig":
+        provider = os.getenv("VOLGPT_PROVIDER", "mock")
+        api_key = os.getenv("VOLGPT_GOOGLE_API_KEY") or os.getenv("VOLGPT_API_KEY")
+        default_base_url = (
+            "https://generativelanguage.googleapis.com/v1beta"
+            if provider in {"gemini", "google", "google-ai-studio"}
+            else None
+        )
         return LLMConfig(
-            provider=os.getenv("VOLGPT_PROVIDER", "mock"),
+            provider=provider,
             model=os.getenv("VOLGPT_MODEL", "rule-based-mock"),
-            api_key=os.getenv("VOLGPT_API_KEY"),
-            base_url=os.getenv("VOLGPT_BASE_URL"),
+            api_key=api_key,
+            base_url=os.getenv("VOLGPT_BASE_URL", default_base_url),
             temperature=float(os.getenv("VOLGPT_TEMPERATURE", "0.1")),
         )
