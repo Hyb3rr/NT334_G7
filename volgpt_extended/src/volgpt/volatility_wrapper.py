@@ -9,7 +9,7 @@ from .config import VolatilityConfig
 
 class VolatilityRunner:
     def __init__(self, config: VolatilityConfig | None = None):
-        self.config = config or VolatilityConfig()
+        self.config = config or VolatilityConfig.from_env()
 
     def run_plugin(self, memory_dump: Path, plugin: str) -> dict:
         command = [
@@ -29,14 +29,19 @@ class VolatilityRunner:
         return self._safe_json_load(result.stdout, plugin)
 
     def run_default_set(self, memory_dump: Path) -> dict[str, dict]:
-        plugins = {
-            "pslist": "windows.pslist.PsList",
-            "vadinfo": "windows.vadinfo.VadInfo",
-            "malfind": "windows.malfind.Malfind",
-        }
+        return self.run_plugin_set(memory_dump, self.config.plugin_map)
+
+    def run_plugin_set(self, memory_dump: Path, plugins: dict[str, str]) -> dict[str, dict]:
         output: dict[str, dict] = {}
         for short_name, full_plugin in plugins.items():
-            output[short_name] = self.run_plugin(memory_dump, full_plugin)
+            try:
+                output[short_name] = self.run_plugin(memory_dump, full_plugin)
+            except RuntimeError as exc:
+                output[short_name] = {
+                    "plugin": full_plugin,
+                    "rows": [],
+                    "error": str(exc),
+                }
         return output
 
     @staticmethod

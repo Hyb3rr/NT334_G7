@@ -23,9 +23,30 @@ class MockRuleBasedClient(BaseLLMClient):
         for process in payload.get("processes", []):
             malfind_hits = int(process.get("malfind_hits", 0))
             has_rwx = any("EXECUTE_READWRITE" in flag for flag in process.get("vad_flags", []))
-            suspicious = malfind_hits > 0 or has_rwx
-            confidence = 0.9 if suspicious else 0.15
-            reason = "malfind hit and/or RWX memory" if suspicious else "no strong malicious indicator"
+            network_connections = int(process.get("network_connections", 0))
+            handle_count = int(process.get("handle_count", 0))
+            cmdline = (process.get("cmdline") or "").lower()
+            contains_encoded = " -enc " in cmdline or "frombase64string" in cmdline
+
+            score = 0
+            if malfind_hits > 0:
+                score += 3
+            if has_rwx:
+                score += 2
+            if network_connections > 3:
+                score += 1
+            if handle_count > 600:
+                score += 1
+            if contains_encoded:
+                score += 1
+
+            suspicious = score >= 3
+            confidence = min(0.15 + score * 0.2, 0.99)
+            reason = (
+                "malfind/rwx/network/behavior indicators exceeded threshold"
+                if suspicious
+                else "no strong malicious indicator"
+            )
             findings.append(
                 {
                     "pid": int(process["pid"]),

@@ -12,6 +12,10 @@ class ProcessEvidence:
     cmdline: str | None = None
     vad_flags: list[str] = field(default_factory=list)
     malfind_hits: int = 0
+    dll_count: int = 0
+    handle_count: int = 0
+    network_connections: int = 0
+    sid_entries: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
 

@@ -27,7 +27,9 @@ def build_user_prompt(dump_id: str, process_payload: list[dict[str, Any]]) -> st
         "rules": [
             "Prioritize process with malfind_hits > 0",
             "Flag unusual RWX memory regions",
-            "Consider suspicious parent-child relationship",
+          "Consider suspicious parent-child relationship",
+          "Consider anomalous network activity, handle_count, and dll_count",
+          "Use cmdline and sid_entries as supporting context only",
             "Do not invent missing fields",
         ],
         "processes": process_payload,
